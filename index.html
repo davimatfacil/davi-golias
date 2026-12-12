@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Davi e Golias: jogo de plataforma</title>
+<meta name="claude:search" content="Jogo de plataforma 2D bíblico para crianças sobre Davi e Golias, de 1 Samuel 17. Em três fases, Davi protege as ovelhas do leão e do urso no campo, escolhe cinco pedras lisas no ribeiro e vence o gigante Golias com a funda no vale de Elá. Tem pulo, corações, estrelas, sons, botões de toque para celular e versículos da NAA. Para escola bíblica dominical (EBD).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f2b134,#0b2e31);--ink:light-dark(#2b1a0b,#fdf1d6);--soft:light-dark(#5a3a12,#bfe0dc);
+ --painel:light-dark(#fff3d6,#123f43);--acento:#e8452c;--ok:#1fa67a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:1000px;margin:0 auto;padding:12px 12px 28px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between;margin-bottom:10px}
+h1{font:800 clamp(28px,5.5vw,46px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0}
+header p{margin:2px 0 0;color:var(--soft)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl span{font-weight:800;margin-right:2px}
+button{font:800 17px "Baloo 2",system-ui,sans-serif;cursor:pointer}
+.ctl button{min-height:44px;min-width:44px;padding:4px 12px;border-radius:12px;border:3px solid var(--ink);background:var(--painel);color:var(--ink)}
+.ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:4px solid var(--acento);outline-offset:3px}
+
+/* O palco: a tela do jogo com o cartão de mensagens por cima */
+.palco{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:4px solid var(--ink);background:#7cc6f2;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#tela{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.cartao{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(20,12,4,.55)}
+.cartao[hidden]{display:none}
+.caixa{background:#fff6dc;color:#2b1a0b;border:4px solid #2b1a0b;border-radius:18px;max-width:640px;width:100%;max-height:100%;overflow:auto;padding:clamp(10px,2.5vw,22px);text-align:center}
+.caixa .etapa{margin:0;font:800 15px "Baloo 2",sans-serif;color:#9a3412;letter-spacing:.04em;text-transform:uppercase}
+.caixa h2{margin:0 0 6px;font:800 clamp(24px,4.5vw,38px)/1.05 "Baloo 2",sans-serif}
+.caixa blockquote{margin:6px auto;font-style:italic;font-size:clamp(14px,2.2vw,18px);line-height:1.35;max-width:52ch}
+.caixa .ref{margin:0 0 8px;font-weight:800;color:#7a2e1b}
+.caixa .missao{font-size:clamp(14px,2.1vw,17px);line-height:1.35;margin:6px auto 10px;max-width:56ch}
+.caixa .estrelas{font-size:clamp(28px,6vw,44px);line-height:1;margin:4px 0 10px;color:#e0a100;letter-spacing:4px}
+.caixa .estrelas:empty{display:none}
+.caixa button{min-height:52px;padding:6px 26px;border-radius:14px;border:3px solid #2b1a0b;background:var(--acento);color:#fff;font-size:21px}
+.lisa,.aspera{display:inline-block;width:20px;height:13px;vertical-align:middle;margin:0 3px}
+.lisa{background:#d4d4cf;border-radius:50%;box-shadow:inset -3px -3px 0 #a4a49c}
+.aspera{background:#5f544b;clip-path:polygon(0 70%,15% 10%,35% 40%,55% 0,75% 35%,100% 20%,90% 100%,10% 100%)}
+
+/* Botões de toque (aparecem em celular e tablet) */
+.toque{display:none;justify-content:space-between;gap:10px;margin-top:10px;user-select:none;-webkit-user-select:none}
+.toque div{display:flex;gap:10px}
+.toque button{width:clamp(64px,18vw,96px);height:clamp(64px,18vw,96px);border-radius:50%;border:4px solid var(--ink);background:var(--painel);color:var(--ink);font-size:clamp(24px,6vw,34px);touch-action:none}
+.toque button.ativo{background:var(--ink);color:var(--bg)}
+.toque #bAcao{width:clamp(110px,30vw,160px);border-radius:48px;font-size:clamp(20px,5vw,28px)}
+@media (hover:none),(pointer:coarse){.toque{display:flex}}
+body.toque-on .toque{display:flex}
+.vire{display:none;margin:0 0 8px;padding:6px 12px;border-radius:12px;background:var(--painel);font-weight:800;text-align:center}
+@media (pointer:coarse) and (orientation:portrait){.vire{display:block}}
+.ajuda{margin-top:14px;background:var(--painel);border-radius:14px;padding:10px 16px}
+.ajuda h2{font:800 22px "Baloo 2",sans-serif;margin:0 0 4px}
+.ajuda ul{margin:0;padding-left:20px}
+kbd{font:800 14px Nunito,sans-serif;border:2px solid currentColor;border-radius:6px;padding:0 5px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Davi e Golias</h1>
+    <p>1 Samuel 17: o pastor que confiou no Senhor</p>
+  </div>
+  <div class="ctl" aria-label="Opções">
+    <span>Fase:</span>
+    <button data-fase="0" aria-pressed="true">1</button>
+    <button data-fase="1" aria-pressed="false">2</button>
+    <button data-fase="2" aria-pressed="false">3</button>
+    <button id="bSom" aria-pressed="true">🔊 Som</button>
+  </div>
+</header>
+
+<p class="vire">📱 Vire o celular de lado para a tela ficar maior.</p>
+<div class="palco">
+  <canvas id="tela" width="960" height="540" aria-label="Tela do jogo de plataforma de Davi"></canvas>
+  <div id="cartao" class="cartao" role="dialog" aria-modal="true" aria-labelledby="cTit">
+    <div class="caixa">
+      <p class="etapa" id="cEtapa"></p>
+      <h2 id="cTit"></h2>
+      <blockquote id="cVerso"></blockquote>
+      <p class="ref" id="cRef"></p>
+      <div class="missao" id="cTexto"></div>
+      <div class="estrelas" id="cEstrelas"></div>
+      <button id="cBotao">Começar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toque" aria-label="Botões de toque">
+  <div>
+    <button data-acao="esq" aria-label="Andar para a esquerda">◀</button>
+    <button data-acao="dir" aria-label="Andar para a direita">▶</button>
+  </div>
+  <button id="bAcao" data-acao="acao">⤒ Pular</button>
+</div>
+
+<section class="ajuda">
+  <h2>Como jogar</h2>
+  <ul>
+    <li>No computador: <kbd>←</kbd> <kbd>→</kbd> andam, <kbd>↑</kbd> ou <kbd>Espaço</kbd> pulam. Perto de Golias, <kbd>Espaço</kbd> lança a pedra.</li>
+    <li>No celular ou tablet: use os botões redondos embaixo da tela.</li>
+    <li>Você tem 3 corações em cada fase. Se acabarem, a fase começa de novo.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+'use strict';
+/* =========================================================
+   1. TELA E ESCALA
+   O jogo "pensa" numa tela de 960 x 540. O CSS estica a tela
+   para caber no aparelho; aqui só deixamos o desenho nítido
+   em telas de alta densidade (celulares).
+   ========================================================= */
+const tela = document.getElementById('tela');
+const ctx  = tela.getContext('2d');
+const W = 960, H = 540;
+const CHAO = 460;                       // altura (y) do chão
+function ajustarResolucao(){
+  const r = Math.min(window.devicePixelRatio || 1, 2);
+  tela.width = W * r; tela.height = H * r;
+  ctx.setTransform(r, 0, 0, r, 0, 0);   // a partir daqui, desenhamos sempre em 960 x 540
+}
+ajustarResolucao();
+
+const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+const FONTE = '"Baloo 2", system-ui, sans-serif';
+
+/* =========================================================
+   2. SONS (Web Audio, sem arquivos)
+   Cada som é uma ou mais "notas" geradas por um oscilador.
+   ========================================================= */
+let audio = null, somLigado = true;
+function iniciarAudio(){
+  if (!audio){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = new AC(); }
+  if (audio && audio.state === 'suspended') audio.resume();
+}
+function tom(freq, dur = .12, tipo = 'square', vol = .08, depois = 0){
+  if (!audio || !somLigado) return;
+  const t = audio.currentTime + depois;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);   // o som "morre" suavemente
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + .02);
+}
+const SOM = {
+  pulo:    () => { tom(330,.09,'square',.045); tom(500,.08,'square',.04,.05); },
+  pegar:   () => { tom(660,.08,'triangle',.11); tom(990,.14,'triangle',.11,.07); },
+  erro:    () => tom(150,.25,'sawtooth',.05),
+  dano:    () => { tom(220,.15,'square',.06); tom(140,.2,'square',.06,.1); },
+  agua:    () => [520,390,260].forEach((f,i) => tom(f,.12,'sine',.12,i*.06)),
+  espanto: () => [440,660,880].forEach((f,i) => tom(f,.1,'square',.05,i*.08)),
+  tirar:   () => [700,520,360].forEach((f,i) => tom(f,.08,'square',.05,i*.06)),
+  lancar:  () => { tom(260,.25,'sine',.09); tom(520,.15,'sine',.05,.1); },
+  acerto:  () => { tom(1200,.08,'square',.06); tom(180,.5,'triangle',.14,.08); },
+  vitoria: () => [523,659,784,1047,784,1047].forEach((f,i) => tom(f,.2,'triangle',.12,i*.13))
+};
+
+/* =========================================================
+   3. CONTROLES (teclado e botões de toque)
+   Guardamos só o ESTADO das teclas (apertada ou não).
+   A física lê esse estado a cada passo.
+   ========================================================= */
+const tecla = { esq:false, dir:false, acao:false };
+let acaoPedida = false;                 // um toque em "pular/lançar" fica guardado até ser usado
+const MAPA = { ArrowLeft:'esq', KeyA:'esq', ArrowRight:'dir', KeyD:'dir',
+               ArrowUp:'acao', KeyW:'acao', Space:'acao', Enter:'acao' };
+function apertar(nome, sim){
+  if (nome === 'acao' && sim && !tecla.acao) acaoPedida = true;
+  tecla[nome] = sim;
+}
+addEventListener('keydown', e => {
+  const nome = MAPA[e.code];
+  if (!nome || cartaoAberto()) return;  // com o cartão aberto, Enter/Espaço apertam o botão do cartão
+  e.preventDefault();
+  if (!e.repeat) apertar(nome, true);
+});
+addEventListener('keyup', e => { const nome = MAPA[e.code]; if (nome) apertar(nome, false); });
+document.querySelectorAll('.toque button').forEach(b => {
+  const nome = b.dataset.acao;
+  const liga = e => { e.preventDefault(); iniciarAudio(); b.classList.add('ativo'); apertar(nome, true); };
+  const desliga = () => { b.classList.remove('ativo'); apertar(nome, false); };
+  b.addEventListener('pointerdown', liga);
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, desliga));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+addEventListener('touchstart', () => document.body.classList.add('toque-on'), { once:true, passive:true });
+
+/* =========================================================
+   4. AS FASES SÃO DADOS
+   Cada fase é um objeto: tamanho, cores, chão, plataformas
+   e o que existe nela. O código das seções 5 a 8 é o mesmo
+   para as três; muda só esta lista.
+   ========================================================= */
+const FASES = [
+ { titulo:'No campo', ref:'1 Samuel 17:34-35',
+   verso:'Este seu servo apascentava as ovelhas do pai. Quando vinha um leão ou um urso e levava um cordeiro do rebanho, eu saía atrás dele, batia nele e livrava o cordeiro da sua boca.',
+   missao:'Junte as <b>5 ovelhas</b> e leve todas ao <b>aprisco</b> (o curral de pedra no fim do campo). O leão e o urso pegaram dois cordeiros: <b>pule em cima deles</b> para espantá-los e livrar os cordeiros. Não encoste neles de lado!',
+   fimRef:'1 Samuel 17:37',
+   fimVerso:'O SENHOR me livrou das garras do leão e das garras do urso; ele me livrará das mãos desse filisteu.',
+   largura:2800, ceu:['#6fc0f0','#e3f5ff'], morro:'#8cc96d', terra:'#7a4e26', grama:'#5aa83c',
+   solidos:[{x:0,y:CHAO,w:2800,h:80},{x:1520,y:410,w:170,h:50}],
+   plataformas:[{x:360,y:370,w:150},{x:600,y:300,w:150},{x:1000,y:360,w:170},{x:1820,y:350,w:150},{x:2030,y:270,w:150}],
+   ovelhas:[{x:655,base:300},{x:1065,base:360},{x:2085,base:270}],
+   predadores:[{tipo:'leao',x:1250,x1:1170,x2:1470,v:75,w:66,h:38},
+               {tipo:'urso',x:2330,x1:2210,x2:2560,v:100,w:66,h:46}],
+   aprisco:{x:2620,w:160},
+   pontos:[60] },
+
+ { titulo:'No ribeiro', ref:'1 Samuel 17:40',
+   verso:'Pegou o seu cajado na mão, escolheu cinco pedras lisas do ribeiro, e as pôs no alforje de pastor, que trazia consigo.',
+   missao:'Pule de pedra em pedra sem cair na água. Pegue <b>5 pedras lisas</b> <i class="lisa"></i> (claras e redondas). Pule por cima das <b>ásperas</b> <i class="aspera"></i> (escuras e pontudas). Depois chegue à outra margem.',
+   fimRef:'1 Samuel 17:40',
+   fimVerso:'E, com a sua funda na mão, foi na direção do filisteu.',
+   largura:2800, ceu:['#8fd0f5','#f0fbff'], morro:'#9ccf85', terra:'#8a6a3e', grama:'#79b85a',
+   solidos:[{x:0,y:CHAO,w:420,h:80},{x:1300,y:CHAO,w:260,h:80},{x:2400,y:CHAO,w:400,h:80}],
+   agua:[{x:420,w:880},{x:1560,w:840}],
+   plataformas:[{x:500,y:430,w:90},{x:660,y:410,w:80},{x:810,y:380,w:80},{x:960,y:410,w:90},{x:1120,y:430,w:90},
+                {x:1640,y:420,w:80,mov:{dx:70,per:3}},{x:1820,y:390,w:70},
+                {x:1965,y:410,w:70,mov:{dx:85,per:2.6}},{x:2160,y:400,w:70},{x:2290,y:430,w:70}],
+   lisas:[{x:180,base:CHAO},{x:820,base:380},{x:1140,base:430},{x:1425,base:CHAO},{x:1830,base:390},{x:2170,base:400},{x:2560,base:CHAO}],
+   asperas:[{x:300,base:CHAO},{x:1355,base:CHAO},{x:1495,base:CHAO},{x:2470,base:CHAO}],
+   chegada:{x:2700},
+   pontos:[60,1330] },
+
+ { titulo:'No vale de Elá', ref:'1 Samuel 17:39',
+   verso:'Davi cingiu a espada sobre a armadura e tentou andar, pois jamais a havia usado. Então Davi disse a Saul: — Não posso andar com isto, porque nunca o usei. E Davi tirou aquilo de sobre si.',
+   missao:'Davi começa com a armadura de Saul e anda devagar. Depois, sem ela, <b>desvie das palavras de afronta</b> do gigante: pule as de baixo e fique no chão quando passarem as de cima. Perto de Golias, aperte <b>LANÇAR</b> quando a marca estiver no verde.',
+   fimRef:'1 Samuel 17:47',
+   fimVerso:'Toda esta multidão saberá que o SENHOR salva, não com espada, nem com lança. Porque do SENHOR é a guerra, e ele entregará todos vocês nas nossas mãos.',
+   largura:2600, ceu:['#f6c98a','#fff1d8'], morro:'#c9a86a', terra:'#8b6239', grama:'#a7a04a',
+   solidos:[{x:0,y:CHAO,w:1100,h:80},{x:1180,y:CHAO,w:1420,h:80},{x:600,y:425,w:46,h:35},{x:1480,y:418,w:56,h:42}],
+   plataformas:[{x:840,y:360,w:120},{x:1680,y:350,w:130}],
+   arena:2000, golias:{x:2390}, escudeiro:{x:2300},
+   pontos:[60,700,1200] }
+];
+
+/* =========================================================
+   5. ESTADO DO JOGO
+   ========================================================= */
+let faseN = 0, fase = null;            // número e cópia "viva" da fase atual
+let jog = null;                        // o jogador (Davi)
+let estado = 'cartao';                 // cartao | jogando | funda | voando | caindo | fim
+let relogio = 0, cam = 0;              // tempo da fase e posição da câmera
+let coracoes = 3, erros = 0;
+let ovelhas = 0, pedras = 0, pedrasGuardadas = 5;
+let aviso = null, particulas = [], palavras = [], proxPalavra = 0;
+let mira = null, pedraVoando = null, golAng = 0, tempoFim = 0;
+const estrelasFase = [0,0,0];
+
+function novoJogador(x){
+  return { x, y:CHAO-44, w:28, h:44, vx:0, vy:0, noChao:false, sobre:null,
+           olhando:1, passo:0, invul:0, empurrao:0, coyote:0, memoria:0, armadura:false };
+}
+function iniciarFase(n){
+  faseN = n;
+  fase = structuredClone(FASES[n]);    // cópia: a lista original nunca é alterada
+  fase.plataformas.forEach(p => { p.x0 = p.x; p.dx = 0; });
+  fase.ovelhas    = (fase.ovelhas || []).map(o => ({ x:o.x, y:o.base-26, w:34, h:26, ok:false }));
+  fase.predadores = (fase.predadores || []).map(p => ({ ...p, y:CHAO-p.h, dir:1, fugindo:false, alfa:1 }));
+  fase.lisas      = (fase.lisas   || []).map(p => ({ x:p.x, y:p.base-12, w:18, h:12, ok:false }));
+  fase.asperas    = (fase.asperas || []).map(p => ({ x:p.x, y:p.base-14, w:20, h:14, ok:false }));
+  jog = novoJogador(fase.pontos[0]);
+  jog.armadura = (n === 2);
+  relogio = 0; cam = 0; coracoes = 3; erros = 0; ovelhas = 0; pedras = 0;
+  aviso = null; particulas = []; palavras = []; proxPalavra = 2;
+  mira = null; pedraVoando = null; golAng = 0; tempoFim = 0;
+  if (n === 2) pedras = Math.max(pedrasGuardadas, 1);
+  document.querySelectorAll('[data-fase]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.fase === n)));
+  atualizarBotaoAcao();
+}
+function avisar(texto, seg = 2.6){ aviso = { texto, vida:seg }; }
+function soltar(x, y, cor, n = 10, forca = 160){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = forca * (.4 + Math.random() * .6);
+    particulas.push({ x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 80, vida:.7, cor });
+  }
+}
+
+/* =========================================================
+   6. FÍSICA: GRAVIDADE, PULO E COLISÃO
+   Velocidade muda a posição; gravidade muda a velocidade.
+   Colidimos primeiro no eixo X e depois no Y, separados.
+   ========================================================= */
+const GRAV = 1800;     // px/s²  (puxa para baixo)
+const VEL  = 240;      // px/s   (andar)
+const PULO = 680;      // px/s   (velocidade inicial do pulo, para cima)
+
+function sobrepoe(a, b){
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function moverJogador(dt, limiteDir){
+  const j = jog;
+  const lento = j.armadura ? .45 : 1, puloMax = j.armadura ? .65 : 1;
+
+  // a) quem está numa pedra que se move é levado junto
+  if (j.sobre && j.sobre.dx) j.x += j.sobre.dx;
+
+  // b) intenção do jogador -> velocidade horizontal
+  if (j.empurrao > 0) j.empurrao -= dt;          // logo após levar dano, não controla
+  else {
+    const quer = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
+    j.vx = quer * VEL * lento;
+    if (quer) j.olhando = quer;
+  }
+
+  // c) pulo: vale no chão ou até 0,1 s depois de sair da beirada ("tempo do coiote");
+  //    e um toque feito até 0,12 s antes de pousar fica guardado ("memória do pulo")
+  j.coyote = j.noChao ? .1 : j.coyote - dt;
+  j.memoria = acaoPedida ? .12 : j.memoria - dt;
+  acaoPedida = false;
+  if (j.memoria > 0 && j.coyote > 0){
+    j.vy = -PULO * puloMax; j.coyote = 0; j.memoria = 0; SOM.pulo();
+  }
+
+  // d) eixo X: anda e, se entrou numa parede, volta para a borda dela
+  j.x += j.vx * dt;
+  for (const s of fase.solidos) if (sobrepoe(j, s)){
+    if (j.vx > 0) j.x = s.x - j.w; else if (j.vx < 0) j.x = s.x + s.w;
+  }
+  j.x = limitar(j.x, 0, limiteDir - j.w);
+
+  // e) eixo Y: gravidade, queda e pouso
+  const pesAntes = j.y + j.h;
+  j.vy = Math.min(j.vy + GRAV * dt, 900);
+  j.y += j.vy * dt;
+  j.noChao = false; j.sobre = null;
+  for (const s of fase.solidos) if (sobrepoe(j, s)){
+    if (j.vy > 0){ j.y = s.y - j.h; j.vy = 0; j.noChao = true; }
+    else if (j.vy < 0){ j.y = s.y + s.h; j.vy = 0; }
+  }
+  // plataformas de "mão única": só seguram quem vem de cima
+  if (j.vy >= 0) for (const p of fase.plataformas){
+    if (j.x + j.w > p.x && j.x < p.x + p.w && pesAntes <= p.y + 1 && j.y + j.h >= p.y){
+      j.y = p.y - j.h; j.vy = 0; j.noChao = true; j.sobre = p;
+    }
+  }
+  j.passo = j.noChao && j.vx ? j.passo + dt * 10 : 0;
+  if (j.invul > 0) j.invul -= dt;
+}
+
+function levarDano(deOnde){
+  const j = jog;
+  if (j.invul > 0) return;
+  coracoes--; erros++; SOM.dano();
+  j.invul = 1.5; j.empurrao = .3;
+  j.vx = (j.x + j.w/2 < deOnde ? -1 : 1) * 260; j.vy = -320;
+  if (coracoes <= 0) perdeu();
+}
+function caiu(){
+  const j = jog;
+  if (faseN === 1){ SOM.agua(); soltar(j.x + 14, 480, '#bfe6ff', 16, 220); }
+  coracoes--; erros++;
+  if (coracoes <= 0){ perdeu(); return; }
+  if (faseN !== 1) SOM.dano();
+  const volta = fase.pontos.filter(p => p <= j.x).pop() ?? fase.pontos[0];
+  const arm = j.armadura;
+  jog = novoJogador(volta); jog.armadura = arm; jog.invul = 1.5;
+  avisar(faseN === 1 ? 'Splash! Tente de novo.' : 'Cuidado com o buraco!', 1.8);
+}
+
+/* =========================================================
+   7. O QUE ACONTECE EM CADA FASE
+   ========================================================= */
+function atualizarCampo(dt){
+  const j = jog;
+  // ovelhas soltas: basta encostar
+  for (const o of fase.ovelhas) if (!o.ok && sobrepoe(j, o)){
+    o.ok = true; ovelhas++; SOM.pegar(); soltar(o.x + 17, o.y + 10, '#ffffff', 12);
+    avisar(`Ovelha salva! ${ovelhas} de 5`, 1.6);
+  }
+  // leão e urso andam de um lado para o outro
+  for (const p of fase.predadores){
+    if (p.fugindo){ p.x += p.dir * 320 * dt; p.alfa = Math.max(0, p.alfa - dt * .7); continue; }
+    p.x += p.dir * p.v * dt;
+    if (p.x < p.x1){ p.x = p.x1; p.dir = 1; }
+    if (p.x + p.w > p.x2){ p.x = p.x2 - p.w; p.dir = -1; }
+    if (!sobrepoe(j, p)) continue;
+    const pesAntes = j.y + j.h - j.vy * dt;
+    if (j.vy > 0 && pesAntes <= p.y + 14){
+      // pulou em cima: o animal foge e solta o cordeiro
+      p.fugindo = true; p.dir = j.x < p.x ? 1 : -1;
+      j.vy = -480; SOM.espanto(); soltar(p.x + p.w/2, p.y, '#ffd54a', 14);
+      fase.ovelhas.push({ x:p.x + p.w/2 - 13, y:CHAO - 20, w:26, h:20, ok:false, cordeiro:true });
+      avisar(p.tipo === 'leao' ? 'O leão fugiu! Pegue o cordeiro.' : 'O urso fugiu! Pegue o cordeiro.');
+    } else levarDano(p.x + p.w/2);
+  }
+  // chegou ao aprisco?
+  const ap = fase.aprisco;
+  if (j.x + j.w > ap.x + 30){
+    if (ovelhas >= 5) terminarFase();
+    else if (!aviso) avisar(`Faltam ${5 - ovelhas} ovelhas. Volte e procure!`, 2);
+  }
+}
+
+function atualizarRibeiro(dt){
+  const j = jog;
+  for (const p of fase.lisas) if (!p.ok && sobrepoe(j, p)){
+    p.ok = true; pedras++; SOM.pegar(); soltar(p.x + 9, p.y, '#e8f4ff', 10);
+    avisar(pedras <= 5 ? `Pedra lisa! ${pedras} de 5` : 'Mais uma pedra lisa!', 1.5);
+  }
+  for (const p of fase.asperas) if (!p.ok && sobrepoe(j, p)){
+    p.ok = true; erros++; SOM.erro();
+    avisar('Essa é áspera! Davi deixou no chão.', 1.8);
+  }
+  if (j.x > fase.chegada.x - 20){
+    if (pedras >= 5) terminarFase();
+    else if (!aviso) avisar(`Faltam ${5 - pedras} pedras lisas. Volte e procure!`, 2);
+  }
+}
+
+const AFRONTAS = ['Venha!', 'Ha ha!', 'Sou forte!', 'Menino!'];
+function atualizarVale(dt){
+  const j = jog;
+  // a armadura de Saul: depois de alguns passos, Davi a tira (v. 39)
+  if (j.armadura && j.x > 280){
+    j.armadura = false; SOM.tirar(); soltar(j.x + 14, j.y + 20, '#9aa3ad', 18, 200);
+    fase.armaduraNoChao = j.x - 10;
+    avisar('— Não posso andar com isto! (v. 39)', 3);
+  }
+  // palavras de afronta: aparecem cada vez mais rápido
+  const progresso = limitar((j.x - 500) / 1450, 0, 1);
+  if (!j.armadura && j.x > 500 && j.x < 1950){
+    proxPalavra -= dt;
+    if (proxPalavra <= 0){
+      const baixo = Math.random() < .6;
+      palavras.push({ x:cam + W + 10, y: baixo ? 424 : 366, w:84, h:30,
+                      v:190 + progresso * 130, txt:AFRONTAS[Math.floor(Math.random() * AFRONTAS.length)] });
+      proxPalavra = 1.9 - progresso * .7;
+    }
+  }
+  for (const p of palavras){
+    p.x -= p.v * dt;
+    if (!p.bateu && sobrepoe(j, p)){ p.bateu = true; levarDano(p.x + p.w/2); }
+  }
+  palavras = palavras.filter(p => p.x + p.w > cam - 50 && !p.bateu);
+  // chegou perto de Golias: começa a mira da funda
+  if (j.x > fase.arena && j.noChao){
+    estado = 'funda'; palavras = []; j.vx = 0;
+    mira = { t:0, vel:.8 };
+    avisar('— Eu, porém, vou contra você em nome do SENHOR dos Exércitos! (v. 45)', 3.5);
+    atualizarBotaoAcao();
+  }
+}
+
+/* A funda: a marca vai e volta numa barra de 0 a 1 (onda triangular).
+   Acertar = apertar quando a marca está a menos de 0,09 do centro (0,5). */
+function posicaoMira(){ const f = (mira.t * mira.vel) % 2; return 1 - Math.abs(f - 1); }
+function atualizarFunda(dt){
+  mira.t += dt;
+  if (acaoPedida){
+    acaoPedida = false;
+    if (aviso && aviso.vida > 2.6) return;           // deixa ler a frase do v. 45 por um instante
+    const m = posicaoMira(), acertou = Math.abs(m - .5) < .09;
+    pedras--; SOM.lancar();
+    const gx = fase.golias.x;
+    pedraVoando = { t:0, x0:jog.x + 22, y0:jog.y + 6, acertou,
+                    x1: acertou ? gx + 10 : gx + 120, y1: acertou ? CHAO - 136 : CHAO - 230 };
+    estado = 'voando'; atualizarBotaoAcao();
+  }
+}
+function atualizarPedraVoando(dt){
+  const p = pedraVoando;
+  p.t += dt / .7;
+  if (p.t < 1) return;
+  if (p.acertou){
+    SOM.acerto(); soltar(fase.golias.x + 10, CHAO - 136, '#ffe066', 18, 220);
+    estado = 'caindo'; tempoFim = 0; pedraVoando = null;
+    avisar('A pedra acertou a testa do gigante! (v. 49)', 3);
+  } else {
+    erros++;
+    if (pedras <= 0){ pedras = 5; avisar('As pedras acabaram... mas Davi pega outras 5. Tente de novo!', 2.6); }
+    else avisar(`Passou longe! Ainda há ${pedras} ${pedras === 1 ? 'pedra' : 'pedras'}. Espere o verde.`, 2.2);
+    mira.vel *= .85;                                  // fica um pouco mais fácil a cada erro
+    estado = 'funda'; pedraVoando = null; atualizarBotaoAcao();
+  }
+}
+function atualizarGoliasCaindo(dt){
+  tempoFim += dt;
+  golAng = Math.min(Math.PI / 2, golAng + dt * 1.6 * (1 + golAng));   // cai acelerando
+  fase.escudeiro.x += 200 * dt;                                       // o escudeiro foge
+  if (tempoFim > 2.2) terminarFase();
+}
+
+/* =========================================================
+   8. O LAÇO DO JOGO: atualizar e desenhar
+   Passo fixo de 1/60 s: a física fica igual em qualquer aparelho.
+   ========================================================= */
+function atualizar(dt){
+  relogio += dt;
+  if (aviso && (aviso.vida -= dt) <= 0) aviso = null;
+  for (const p of particulas){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.vida -= dt; }
+  particulas = particulas.filter(p => p.vida > 0);
+  if (estado === 'cartao' || estado === 'fim') return;
+
+  // plataformas que se movem: x = x0 + dx · seno(2π t / período)
+  for (const p of fase.plataformas) if (p.mov){
+    const novo = p.x0 + p.mov.dx * Math.sin(2 * Math.PI * relogio / p.mov.per);
+    p.dx = novo - p.x; p.x = novo;
+  }
+
+  if (estado === 'jogando'){
+    const limiteDir = faseN === 2 ? fase.arena + 80 : fase.largura;
+    moverJogador(dt, limiteDir);
+    if (jog.y > H) { caiu(); return; }
+    if (faseN === 0) atualizarCampo(dt);
+    if (faseN === 1) atualizarRibeiro(dt);
+    if (faseN === 2) atualizarVale(dt);
+  } else if (estado === 'funda')  atualizarFunda(dt);
+  else if (estado === 'voando')   atualizarPedraVoando(dt);
+  else if (estado === 'caindo')   atualizarGoliasCaindo(dt);
+  acaoPedida = false;
+
+  // câmera: segue Davi, sem passar das bordas da fase
+  const alvo = limitar(jog.x - W * .4, 0, fase.largura - W);
+  cam += (alvo - cam) * Math.min(1, dt * 8);
+}
+
+let ultimo = 0, acumulado = 0;
+const PASSO = 1 / 60;
+function quadro(t){
+  const dt = Math.min(.1, (t - ultimo) / 1000 || 0); ultimo = t;
+  acumulado += dt;
+  while (acumulado >= PASSO){ atualizar(PASSO); acumulado -= PASSO; }
+  desenhar();
+  requestAnimationFrame(quadro);
+}
+
+/* =========================================================
+   9. DESENHO (tudo com formas simples do canvas)
+   ========================================================= */
+function retRedondo(x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function elipse(x, y, rx, ry, cor){ ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI*2); ctx.fill(); }
+
+function desenharFundo(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, fase.ceu[0]); g.addColorStop(1, fase.ceu[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  elipse(820 - cam * .05, 90, 38, 38, 'rgba(255,240,170,.9)');           // sol
+  for (let i = 0; i < 6; i++){                                             // nuvens
+    const x = ((i * 420 - cam * .15) % 2520 + 2520) % 2520 - 200, y = 120 + (i % 3) * 45;
+    elipse(x, y, 46, 18, 'rgba(255,255,255,.85)'); elipse(x + 30, y - 10, 30, 18, 'rgba(255,255,255,.85)');
+  }
+  // morros ao longe andam mais devagar que o chão: dá sensação de profundidade
+  ctx.fillStyle = fase.morro;
+  for (let i = -1; i < 9; i++){
+    const x = i * 340 - (cam * .3) % 340;
+    ctx.beginPath(); ctx.ellipse(x + 170, CHAO + 10, 230, 150 + (i % 3) * 30, 0, Math.PI, 0); ctx.fill();
+  }
+  if (faseN === 2){   // os dois montes do v. 3: Israel de um lado, filisteus do outro
+    ctx.fillStyle = 'rgba(120,80,40,.35)';
+    ctx.beginPath(); ctx.ellipse(120 - cam * .15, CHAO, 360, 230, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(1200 - cam * .15, CHAO, 420, 250, 0, Math.PI, 0); ctx.fill();
+    for (let i = 0; i < 5; i++){ barraca(30 + i * 55 - cam * .15, CHAO - 200 + i * 8, '#f1e2c2'); barraca(1060 + i * 60 - cam * .15, CHAO - 215 + i * 6, '#c9d2dc'); }
+  }
+}
+function barraca(x, y, cor){
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(x, y + 26); ctx.lineTo(x + 16, y); ctx.lineTo(x + 32, y + 26); ctx.fill();
+}
+
+function desenharCenario(){
+  // água (fase 2)
+  for (const a of fase.agua || []){
+    ctx.fillStyle = '#3f8fd0'; ctx.fillRect(a.x, 476, a.w, H - 476);
+    ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 3; ctx.beginPath();
+    for (let x = a.x; x <= a.x + a.w; x += 8) ctx.lineTo(x, 476 + Math.sin(x / 22 + relogio * 3) * 3);
+    ctx.stroke();
+  }
+  // fundo escuro dos buracos (onde não há chão nem água)
+  if (!fase.agua){ ctx.fillStyle = '#3a2414'; ctx.fillRect(cam, CHAO, W, H); }
+  // chão e rochas
+  for (const s of fase.solidos){
+    ctx.fillStyle = fase.terra; ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.fillStyle = s.h < 80 ? '#9b8b78' : fase.grama;
+    if (s.h < 80){ retRedondo(s.x, s.y, s.w, s.h, 10); ctx.fill(); }
+    else {
+      ctx.fillRect(s.x, s.y, s.w, 12);
+      for (let x = s.x + 23; x < s.x + s.w - 8; x += 57){                // tufos de capim
+        ctx.beginPath(); ctx.moveTo(x - 6, s.y); ctx.lineTo(x - 3, s.y - 9); ctx.lineTo(x, s.y);
+        ctx.lineTo(x + 3, s.y - 11); ctx.lineTo(x + 6, s.y); ctx.fill();
+      }
+    }
+  }
+  // plataformas
+  for (const p of fase.plataformas){
+    if (faseN === 1){ elipse(p.x + p.w/2, p.y + 14, p.w/2, 16, '#8c8f94'); elipse(p.x + p.w/2, p.y + 8, p.w/2 - 4, 9, '#b3b6ba'); }
+    else { ctx.fillStyle = '#8a5a2b'; retRedondo(p.x, p.y, p.w, 16, 6); ctx.fill(); ctx.fillStyle = '#a7743d'; ctx.fillRect(p.x + 6, p.y + 3, p.w - 12, 4); }
+  }
+  if (fase.aprisco) aprisco(fase.aprisco);
+  if (fase.chegada) bandeira(fase.chegada.x, 'Margem');
+  if (fase.armaduraNoChao) armaduraNoChao(fase.armaduraNoChao);
+}
+function aprisco(a){
+  ctx.fillStyle = '#a39a8c';
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++){
+    retRedondo(a.x + i * 20 + (k ? 10 : 0), CHAO - 30 + k * 15 - 15, 22, 15, 5); ctx.fill();
+  }
+  // as ovelhas salvas aparecem dentro do aprisco
+  for (let i = 0; i < ovelhas; i++) ovelha(a.x + 15 + i * 27, CHAO - 50, 26, 20, 1);
+  ctx.fillStyle = '#2b1a0b'; ctx.font = `800 18px ${FONTE}`; ctx.textAlign = 'center';
+  ctx.fillText('Aprisco', a.x + a.w/2, CHAO - 66);
+}
+function bandeira(x, txt){
+  ctx.fillStyle = '#5a3a12'; ctx.fillRect(x, CHAO - 110, 6, 110);
+  ctx.fillStyle = '#e8452c'; ctx.beginPath(); ctx.moveTo(x + 6, CHAO - 110); ctx.lineTo(x + 56, CHAO - 95); ctx.lineTo(x + 6, CHAO - 80); ctx.fill();
+  ctx.fillStyle = '#2b1a0b'; ctx.font = `800 18px ${FONTE}`; ctx.textAlign = 'center'; ctx.fillText(txt, x + 3, CHAO - 118);
+}
+function armaduraNoChao(x){
+  elipse(x, CHAO - 8, 18, 8, '#8d969f'); elipse(x + 26, CHAO - 10, 11, 9, '#b8a06a');
+  ctx.strokeStyle = '#6b7079'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 30, CHAO - 4); ctx.lineTo(x + 2, CHAO - 4); ctx.stroke();
+}
+
+function ovelha(x, y, w, h, dir){
+  ctx.fillStyle = '#3a2a1e';
+  ctx.fillRect(x + w*.25, y + h*.7, 3, h*.32); ctx.fillRect(x + w*.65, y + h*.7, 3, h*.32);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d9d2c3'; ctx.lineWidth = 1.5;
+  for (const [cx, cy] of [[.3,.45],[.55,.35],[.7,.55],[.45,.6],[.25,.6]]){
+    ctx.beginPath(); ctx.arc(x + w*cx, y + h*cy, h*.32, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  const hx = dir > 0 ? x + w*.95 : x + w*.05;
+  elipse(hx, y + h*.35, h*.2, h*.26, '#3a2a1e');
+}
+function animal(p){
+  ctx.save(); ctx.globalAlpha = p.alfa;
+  const leao = p.tipo === 'leao', cor = leao ? '#d9902f' : '#6b4426';
+  const fx = p.dir > 0 ? p.x + p.w : p.x;                       // lado da cabeça
+  const pern = Math.sin(relogio * 12) * 4;
+  ctx.fillStyle = cor;
+  ctx.fillRect(p.x + 10, p.y + p.h*.6, 7, p.h*.4 + pern*.3); ctx.fillRect(p.x + p.w - 18, p.y + p.h*.6, 7, p.h*.4 - pern*.3);
+  elipse(p.x + p.w/2, p.y + p.h*.45, p.w/2, p.h*.38, cor);
+  if (leao){
+    ctx.strokeStyle = cor; ctx.lineWidth = 4; ctx.beginPath();
+    const tx = p.dir > 0 ? p.x : p.x + p.w; ctx.moveTo(tx, p.y + p.h*.4); ctx.quadraticCurveTo(tx - p.dir*18, p.y, tx - p.dir*22, p.y + 8); ctx.stroke();
+    elipse(fx, p.y + p.h*.3, 17, 17, '#8a4b14');                    // juba
+  } else { elipse(fx - p.dir*4, p.y + p.h*.18, 7, 7, cor); }        // orelha do urso
+  elipse(fx, p.y + p.h*.32, 11, 10, leao ? '#e8a640' : '#7d5233');   // cabeça
+  elipse(fx + p.dir*4, p.y + p.h*.27, 2, 2, '#1a1a1a');              // olho
+  if (!p.fugindo) ovelha(fx + p.dir*6 - 11, p.y + p.h*.4, 22, 16, p.dir);   // o cordeiro na boca
+  ctx.restore();
+}
+
+function davi(j){
+  if (j.invul > 0 && Math.floor(j.invul * 10) % 2) return;        // pisca quando está protegido
+  const cx = j.x + j.w/2, y = j.y, d = j.olhando;
+  const perna = Math.sin(j.passo) * 6;
+  ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - 4, y + 32); ctx.lineTo(cx - 4 + perna, y + 43); ctx.moveTo(cx + 4, y + 32); ctx.lineTo(cx + 4 - perna, y + 43); ctx.stroke();
+  // túnica de pastor
+  ctx.fillStyle = j.armadura ? '#8d969f' : '#d9a35b';
+  ctx.beginPath(); ctx.moveTo(cx - 9, y + 15); ctx.lineTo(cx + 9, y + 15); ctx.lineTo(cx + 13, y + 35); ctx.lineTo(cx - 13, y + 35); ctx.fill();
+  ctx.fillStyle = '#7a2e1b'; ctx.fillRect(cx - 11, y + 24, 22, 3);    // cinto
+  // braço e cajado (ou espada, com a armadura)
+  ctx.strokeStyle = '#e0a96d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx + d*6, y + 18); ctx.lineTo(cx + d*13, y + 26); ctx.stroke();
+  if (estado !== 'funda' && estado !== 'voando'){
+    ctx.strokeStyle = j.armadura ? '#6b7079' : '#6b4a2b'; ctx.lineWidth = 3; ctx.beginPath();
+    if (j.armadura){ ctx.moveTo(cx - d*4, y + 28); ctx.lineTo(cx - d*20, y + 40); }
+    else { ctx.moveTo(cx + d*14, y + 2); ctx.lineTo(cx + d*14, y + 44); ctx.moveTo(cx + d*14, y + 2); ctx.quadraticCurveTo(cx + d*22, y - 4, cx + d*20, y + 6); }
+    ctx.stroke();
+  }
+  // cabeça: Davi era ruivo (v. 42)
+  elipse(cx, y + 9, 9, 9, '#e0a96d');
+  if (j.armadura){ ctx.fillStyle = '#b8a06a'; ctx.beginPath(); ctx.arc(cx, y + 7, 11, Math.PI, 0); ctx.fill(); }
+  else { ctx.fillStyle = '#a0451f'; ctx.beginPath(); ctx.arc(cx, y + 6, 9.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); elipse(cx - d*7, y + 6, 4, 5, '#a0451f'); }
+  elipse(cx + d*4, y + 9, 1.6, 1.8, '#1a1a1a');
+}
+
+function golias(){
+  const g = fase.golias, x = g.x, alto = 150;
+  ctx.save(); ctx.translate(x + 30, CHAO - Math.sin(golAng) * 26); ctx.rotate(-golAng);   // gira e cai para a frente
+  ctx.fillStyle = '#5b3b22'; ctx.fillRect(-16, -50, 12, 50); ctx.fillRect(4, -50, 12, 50);          // pernas
+  ctx.fillStyle = '#b07a35'; retRedondo(-26, -112, 52, 66, 10); ctx.fill();                         // couraça
+  ctx.strokeStyle = '#8a5a22'; ctx.lineWidth = 2;
+  for (let k = 0; k < 4; k++){ ctx.beginPath(); ctx.moveTo(-22, -100 + k*14); ctx.lineTo(22, -100 + k*14); ctx.stroke(); }
+  ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-34, -alto - 20); ctx.lineTo(-34, 0); ctx.stroke();  // lança
+  ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.moveTo(-40, -alto - 18); ctx.lineTo(-34, -alto - 42); ctx.lineTo(-28, -alto - 18); ctx.fill();
+  ctx.strokeStyle = '#c98f55'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-20, -100); ctx.lineTo(-34, -70); ctx.stroke();      // braço
+  elipse(-2, -128, 19, 20, '#c98f55');                                                               // cabeça
+  ctx.fillStyle = '#c08a2e'; ctx.beginPath(); ctx.arc(-2, -132, 21, Math.PI, 0); ctx.fill();          // capacete de bronze
+  ctx.fillRect(-4, -160, 4, 10);
+  elipse(-12, -126, 2.4, 2.4, '#1a1a1a');
+  if (golAng > .1){ ctx.fillStyle = '#ffe066'; ctx.font = `800 20px ${FONTE}`; ctx.fillText('★', -26, -150); }
+  ctx.restore();
+  // escudeiro com o escudo grande (v. 41)
+  const e = fase.escudeiro.x;
+  ctx.fillStyle = '#5b3b22'; ctx.fillRect(e + 8, CHAO - 22, 7, 22); ctx.fillRect(e + 20, CHAO - 22, 7, 22);
+  ctx.fillStyle = '#7e8c99'; retRedondo(e + 4, CHAO - 50, 30, 30, 6); ctx.fill();
+  elipse(e + 18, CHAO - 58, 9, 9, '#c98f55');
+  ctx.fillStyle = '#b07a35'; retRedondo(e - 10, CHAO - 66, 22, 58, 8); ctx.fill();
+  ctx.strokeStyle = '#7a4f1d'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function pedraLisa(x, y){ elipse(x + 9, y + 6, 9, 6, '#d4d4cf'); elipse(x + 7, y + 4, 4, 2, '#f4f4f0'); }
+function pedraAspera(x, y){
+  ctx.fillStyle = '#5f544b'; ctx.beginPath();
+  [[0,10],[3,2],[7,6],[11,0],[15,5],[20,3],[18,14],[2,14]].forEach(([a,b],i) => i ? ctx.lineTo(x+a,y+b) : ctx.moveTo(x+a,y+b));
+  ctx.fill();
+}
+function coracao(x, y, cheio){
+  ctx.fillStyle = cheio ? '#e8452c' : 'rgba(0,0,0,.25)'; ctx.beginPath();
+  ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x, y, x - 10, y, x - 10, y + 7); ctx.bezierCurveTo(x - 10, y + 13, x, y + 17, x, y + 21);
+  ctx.bezierCurveTo(x, y + 17, x + 10, y + 13, x + 10, y + 7); ctx.bezierCurveTo(x + 10, y, x, y, x, y + 6); ctx.fill();
+}
+
+function desenharHUD(){
+  ctx.fillStyle = 'rgba(255,246,220,.85)'; retRedondo(10, 10, 120, 38, 12); ctx.fill();
+  for (let i = 0; i < 3; i++) coracao(36 + i * 34, 18, i < coracoes);
+  let txt = '';
+  if (faseN === 0) txt = `Ovelhas: ${ovelhas}/5`;
+  if (faseN === 1) txt = `Pedras lisas: ${pedras}/5`;
+  if (faseN === 2) txt = `Pedras no alforje: ${pedras}`;
+  ctx.font = `800 22px ${FONTE}`; const tw = ctx.measureText(txt).width;
+  ctx.fillStyle = 'rgba(255,246,220,.85)'; retRedondo(W - tw - 34, 10, tw + 24, 38, 12); ctx.fill();
+  ctx.fillStyle = '#2b1a0b'; ctx.textAlign = 'right'; ctx.fillText(txt, W - 22, 37);
+  ctx.textAlign = 'left'; ctx.fillText(`Fase ${faseN + 1}: ${fase.titulo}`, 144, 37);
+
+  if (aviso){
+    ctx.font = `800 24px ${FONTE}`; ctx.textAlign = 'center';
+    const w = Math.min(W - 40, ctx.measureText(aviso.texto).width + 40);
+    ctx.globalAlpha = Math.min(1, aviso.vida * 3);
+    ctx.fillStyle = 'rgba(43,26,11,.85)'; retRedondo(W/2 - w/2, 62, w, 44, 14); ctx.fill();
+    ctx.fillStyle = '#fff3d6'; ctx.fillText(aviso.texto, W/2, 92, W - 60);
+    ctx.globalAlpha = 1;
+  }
+  if (estado === 'funda'){
+    const bx = W/2 - 230, by = 128, bw = 460;
+    ctx.fillStyle = 'rgba(255,246,220,.92)'; retRedondo(bx - 14, by - 34, bw + 28, 80, 14); ctx.fill();
+    ctx.fillStyle = '#2b1a0b'; ctx.font = `800 19px ${FONTE}`; ctx.textAlign = 'center';
+    ctx.fillText('Aperte LANÇAR quando a marca estiver no verde', W/2, by - 10);
+    ctx.fillStyle = '#e8c79a'; retRedondo(bx, by, bw, 22, 11); ctx.fill();
+    ctx.fillStyle = '#1fa67a'; ctx.fillRect(bx + bw * .41, by, bw * .18, 22);
+    const mx = bx + bw * posicaoMira();
+    ctx.fillStyle = '#2b1a0b'; ctx.beginPath(); ctx.moveTo(mx, by + 24); ctx.lineTo(mx - 9, by + 38); ctx.lineTo(mx + 9, by + 38); ctx.fill();
+    ctx.fillRect(mx - 2, by - 4, 4, 30);
+  }
+}
+
+function desenhar(){
+  if (!fase) return;
+  desenharFundo();
+  ctx.save(); ctx.translate(-Math.round(cam), 0);      // tudo abaixo está em coordenadas do "mundo"
+  desenharCenario();
+  for (const o of fase.ovelhas || []) if (!o.ok) ovelha(o.x, o.y, o.w, o.h, Math.sin(relogio + o.x) > 0 ? 1 : -1);
+  for (const p of fase.predadores || []) if (p.alfa > 0) animal(p);
+  for (const p of fase.lisas || []) if (!p.ok) pedraLisa(p.x, p.y);
+  for (const p of fase.asperas || []) if (!p.ok) pedraAspera(p.x, p.y);
+  if (fase.golias) golias();
+  for (const p of palavras){
+    ctx.fillStyle = '#fff'; retRedondo(p.x, p.y, p.w, p.h, 12); ctx.fill();
+    ctx.strokeStyle = '#b3261e'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#b3261e'; ctx.font = `800 17px ${FONTE}`; ctx.textAlign = 'center'; ctx.fillText(p.txt, p.x + p.w/2, p.y + 21);
+  }
+  davi(jog);
+  if (estado === 'funda'){   // a funda girando sobre a cabeça
+    const a = relogio * 14, cx = jog.x + 14, cy = jog.y - 6;
+    ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy + 14); ctx.lineTo(cx + Math.cos(a)*16, cy + Math.sin(a)*6); ctx.stroke();
+    pedraLisa(cx + Math.cos(a)*16 - 9, cy + Math.sin(a)*6 - 6);
+  }
+  if (pedraVoando){   // trajetória em arco: reta entre os pontos + uma "barriga" para cima
+    const p = pedraVoando, t = Math.min(p.t, 1);
+    const x = p.x0 + (p.x1 - p.x0) * t, y = p.y0 + (p.y1 - p.y0) * t - Math.sin(Math.PI * t) * 60;
+    pedraLisa(x - 9, y - 6);
+  }
+  for (const p of particulas){ ctx.globalAlpha = Math.max(0, p.vida / .7); ctx.fillStyle = p.cor; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  desenharHUD();
+}
+
+/* =========================================================
+   10. CARTÕES (abertura, fim de fase, fim do jogo)
+   ========================================================= */
+const cartao = document.getElementById('cartao');
+const cBotao = document.getElementById('cBotao');
+let aoClicar = null;
+function cartaoAberto(){ return !cartao.hidden; }
+function mostrarCartao({ etapa = '', titulo, verso = '', ref = '', texto = '', estrelas = '', botao, acao }){
+  document.getElementById('cEtapa').textContent = etapa;
+  document.getElementById('cTit').textContent = titulo;
+  document.getElementById('cVerso').textContent = verso ? `“${verso}”` : '';
+  document.getElementById('cRef').textContent = ref;
+  document.getElementById('cTexto').innerHTML = texto;
+  document.getElementById('cEstrelas').textContent = estrelas;
+  cBotao.textContent = botao; aoClicar = acao;
+  cartao.hidden = false; cBotao.focus();
+}
+cBotao.addEventListener('click', () => { iniciarAudio(); cartao.hidden = true; const f = aoClicar; aoClicar = null; f && f(); });
+
+function abrirFase(n){
+  iniciarFase(n); estado = 'cartao';
+  const F = FASES[n];
+  mostrarCartao({ etapa:`Fase ${n + 1} de 3`, titulo:F.titulo, verso:F.verso, ref:F.ref, texto:F.missao,
+                  botao:'Começar', acao:() => { estado = 'jogando'; atualizarBotaoAcao(); } });
+}
+const estrelasTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function terminarFase(){
+  estado = 'fim'; SOM.vitoria();
+  estrelasFase[faseN] = Math.max(1, 3 - erros);
+  if (faseN === 1) pedrasGuardadas = pedras;
+  const F = FASES[faseN];
+  if (faseN < 2){
+    mostrarCartao({ etapa:'Muito bem!', titulo:`Fase ${faseN + 1} completa`, verso:F.fimVerso, ref:F.fimRef,
+                    estrelas:estrelasTxt(estrelasFase[faseN]), botao:'Próxima fase', acao:() => abrirFase(faseN + 1) });
+  } else {
+    const total = estrelasFase.reduce((a, b) => a + b, 0);
+    mostrarCartao({ etapa:'Vitória!', titulo:'Do Senhor é a guerra!', verso:F.fimVerso, ref:F.fimRef,
+                    texto:`Davi não venceu com espada nem com armadura. Ele confiou no Senhor, e <b>uma só pedra</b> bastou: o gigante caiu com o rosto no chão (v. 49).<br>Você fez <b>${total} de 9</b> estrelas.`,
+                    estrelas:estrelasTxt(estrelasFase[faseN]), botao:'Jogar de novo', acao:() => abrirFase(0) });
+  }
+}
+function perdeu(){
+  estado = 'fim';
+  mostrarCartao({ etapa:`Fase ${faseN + 1}`, titulo:'Os corações acabaram',
+                  texto:'Davi não desistiu, e você também não vai desistir! Vamos tentar de novo?',
+                  botao:'Tentar de novo', acao:() => { iniciarFase(faseN); estado = 'jogando'; atualizarBotaoAcao(); } });
+}
+
+const bAcao = document.getElementById('bAcao');
+function atualizarBotaoAcao(){ bAcao.textContent = (estado === 'funda' || estado === 'voando') ? 'Lançar' : '⤒ Pular'; }
+document.querySelectorAll('[data-fase]').forEach(b => b.addEventListener('click', () => abrirFase(+b.dataset.fase)));
+document.getElementById('bSom').addEventListener('click', e => {
+  somLigado = !somLigado; e.currentTarget.setAttribute('aria-pressed', String(somLigado));
+  e.currentTarget.textContent = somLigado ? '🔊 Som' : '🔇 Som';
+});
+
+// Gancho para testes automáticos (não muda nada no jogo)
+window.JOGO = { atualizar, desenhar, abrirFase, terminarFase, tecla, apertar,
+  get jog(){ return jog; }, get fase(){ return fase; }, get estado(){ return estado; }, set estado(v){ estado = v; },
+  get info(){ return { coracoes, erros, ovelhas, pedras, estrelasFase:[...estrelasFase], golAng }; },
+  get mira(){ return mira ? { ...mira, pos:posicaoMira() } : null; } };
+
+abrirFase(0);
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
